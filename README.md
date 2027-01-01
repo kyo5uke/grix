@@ -167,6 +167,8 @@ There is more detail in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 The output format, exit codes, gitignore handling, binary detection, and line
 semantics follow ripgrep.
+So does text encoding: a file with a UTF-16 BOM is converted to UTF-8 before it
+is indexed and searched, and a UTF-8 BOM is not part of the first line.
 
 The main supported forms are:
 

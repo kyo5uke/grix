@@ -14,7 +14,7 @@ use crate::index::format::{
     FileMeta, IndexError, IndexReader, Postings, FLAG_BINARY, FLAG_HIDDEN, FLAG_SCAN_ALWAYS,
 };
 use crate::plan::{self, Query};
-use crate::trigram;
+use crate::{text, trigram};
 
 /// Search-time composition of a base index and its (optional) overlay:
 /// base ids stay `[0, B)`, overlay ids live at `[B, B+O)`, and base ids the
@@ -1174,6 +1174,7 @@ fn scan_targets(
                         continue; // vanished since indexing
                     };
                     scanned.fetch_add(1, Ordering::Relaxed);
+                    let data = text::to_utf8(&data);
                     if trigram::looks_binary(&data) {
                         continue;
                     }

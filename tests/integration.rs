@@ -154,6 +154,46 @@ fn index_search_equals_full_scan() {
 }
 
 #[test]
+fn files_with_a_bom_are_searched_as_text() {
+    let fx = fixture();
+    let text = "\u{feff}first 駅 zebra\r\nsecond\r\n";
+    let le: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    let be: Vec<u8> = text.encode_utf16().flat_map(u16::to_be_bytes).collect();
+    write(&fx.root, "enc/le.txt", &le);
+    write(&fx.root, "enc/be.txt", &be);
+    write(&fx.root, "enc/utf8.txt", text.as_bytes());
+    // Over the size cap: goes through the scan-always path.
+    let big: Vec<u8> = text
+        .repeat(40)
+        .replace('\u{feff}', "")
+        .encode_utf16()
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    write(&fx.root, "enc/big.txt", &[&b"\xff\xfe"[..], &big].concat());
+    // Without a BOM it stays binary, as in ripgrep.
+    write(&fx.root, "enc/nobom.txt", &le[2..]);
+    build_fixture_index(&fx);
+
+    for pattern in ["zebra", "^first", "駅 z"] {
+        let opts = SearchOptions::default();
+        let (results, _) = search_all(&fx, pattern, &opts);
+        let first_lines: Vec<(&str, &[u8])> = results
+            .iter()
+            .map(|r| (r.rel_path.as_str(), r.lines[0].line.as_slice()))
+            .collect();
+        let want = "first 駅 zebra\r".as_bytes();
+        assert_eq!(
+            first_lines,
+            ["enc/be.txt", "enc/big.txt", "enc/le.txt", "enc/utf8.txt"].map(|p| (p, want)),
+            "pattern {pattern}"
+        );
+        let matcher = search::compile(pattern, &opts).unwrap();
+        let (walked, _) = search::search_walk(&fx.root, &matcher, &opts).unwrap();
+        assert_eq!(result_set(&results), result_set(&walked));
+    }
+}
+
+#[test]
 fn finds_expected_lines() {
     let fx = fixture();
     build_fixture_index(&fx);

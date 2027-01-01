@@ -27,6 +27,7 @@ use super::format::{
     self, FileRecord, IndexReader, PostList, PostingsSource, FLAG_BINARY, FLAG_HIDDEN,
     FLAG_SCAN_ALWAYS, FLAG_UNINDEXED,
 };
+use crate::text;
 use crate::trigram::{self, TriSet};
 
 #[derive(Debug, Clone)]
@@ -489,7 +490,8 @@ fn build_attempt(
                         break;
                     };
                     let abs = root.join(rel);
-                    match read_file(&abs, *size) {
+                    let data = read_file(&abs, *size);
+                    match data.as_deref().map(text::to_utf8) {
                         Ok(data) if !trigram::looks_binary(&data) => {
                             msg.bytes += data.len() as u64;
                             extract_pairs(&data, *new_id, &mut tri, &mut msg.pairs);

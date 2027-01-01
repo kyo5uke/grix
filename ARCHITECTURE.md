@@ -99,7 +99,7 @@ logic that provably preserves semantics.
 
 One base file per indexed root, in your cache directory
 (`%LOCALAPPDATA%\grix` or `~/.cache/grix`) — repositories are never
-touched. Little-endian, mmap-friendly (format `GRIXIDX3`):
+touched. Little-endian, mmap-friendly (format `GRIXIDX5`):
 
 ```
 [magic][header][root path][paths blob][file table][scan-always ids]

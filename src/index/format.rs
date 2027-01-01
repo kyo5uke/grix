@@ -1,9 +1,9 @@
-//! On-disk index format (version 3).
+//! On-disk index format (version 5).
 //!
 //! Single file, little-endian, designed to be mmap'd and used directly:
 //!
 //! ```text
-//! [magic "GRIXIDX3"][header][root path][paths blob][file table]
+//! [magic "GRIXIDX5"][header][root path][paths blob][file table]
 //! [scan-always ids][tombstones][trigram table][postings]
 //! ```
 //!
@@ -26,6 +26,10 @@
 //! since the base was built. A refresh rewrites just the overlay, so its
 //! cost tracks the churn since the last compaction, not the tree size.
 //!
+//! Version 5 has the layout of version 4. The number changed because files
+//! with a UTF-16 BOM used to be stored as binary, and an unchanged file keeps
+//! its stored classification.
+//!
 //! Older versions are rejected with `WrongVersion`; the auto-refresh before
 //! a search then rebuilds them transparently.
 //!
@@ -41,8 +45,8 @@ use memmap2::Mmap;
 
 use crate::varint;
 
-pub const MAGIC: &[u8; 8] = b"GRIXIDX4";
-pub const VERSION: u32 = 4;
+pub const MAGIC: &[u8; 8] = b"GRIXIDX5";
+pub const VERSION: u32 = 5;
 const HEADER_LEN: usize = 160;
 
 /// Sentinel in a trigram-table `len` field: dense trigram, no stored ids.
